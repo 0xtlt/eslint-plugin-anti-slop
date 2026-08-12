@@ -1,0 +1,70 @@
+{
+	"name": "@0xtlt/eslint-plugin-anti-slop",
+	"version": "0.1.0",
+	"description": "ESLint plugin that flags high-confidence AI slop: unfinished stubs, swallowed errors, type escapes, narrator comments, and placeholder copy.",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"build": "tsup src/index.ts --format esm --dts --clean --external eslint",
+		"prepublishOnly": "pnpm run build",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"check": "biome check . && pnpm run typecheck && pnpm run test && pnpm run build"
+	},
+	"keywords": [
+		"eslint",
+		"eslintplugin",
+		"eslint-plugin",
+		"ai",
+		"slop",
+		"typescript",
+		"code-quality"
+	],
+	"author": "Thomas Tastet",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/0xtlt/eslint-plugin-anti-slop.git"
+	},
+	"homepage": "https://github.com/0xtlt/eslint-plugin-anti-slop",
+	"bugs": {
+		"url": "https://github.com/0xtlt/eslint-plugin-anti-slop/issues"
+	},
+	"engines": {
+		"node": ">=20.19.0"
+	},
+	"packageManager": "pnpm@10.33.3",
+	"peerDependencies": {
+		"eslint": ">=9.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.14",
+		"@types/estree": "^1.0.9",
+		"@types/node": "^22.15.29",
+		"@typescript-eslint/parser": "^8.38.0",
+		"eslint": "^9.32.0",
+		"tsup": "^8.5.0",
+		"typescript": "^5.9.3",
+		"vitest": "^3.2.4"
+	},
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"esbuild"
+		]
+	}
+}
