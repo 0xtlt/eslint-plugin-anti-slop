@@ -1,77 +1,153 @@
-# @0xtlt/eslint-plugin-anti-slop
+# eslint-plugin-anti-slop
 
-ESLint 9 plugin that flags high-confidence **AI slop**: unfinished stubs, swallowed errors, type escapes, narrator comments, decorative banners, placeholder copy, and redundant boolean returns.
+Opinionated ESLint rules that reject low-evidence and low-signal TypeScript and JavaScript patterns.
 
-The unscoped npm name `eslint-plugin-anti-slop` is already taken. This package is published as [`@0xtlt/eslint-plugin-anti-slop`](https://github.com/0xtlt/eslint-plugin-anti-slop).
+This is an ESLint 10 port of [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop), originally written for Oxlint. The rule semantics are preserved; the implementation uses `@typescript-eslint` and ESLint's flat config.
 
 ## Install
 
 ```bash
-pnpm add -D @0xtlt/eslint-plugin-anti-slop
+npm install -D eslint-plugin-anti-slop eslint @typescript-eslint/parser
 ```
-
-Peer dependency: ESLint 9+.
 
 ## Usage
 
-```js
+ESLint 10 flat config:
+
+```ts
 import { defineConfig } from "eslint/config";
-import antiSlop from "@0xtlt/eslint-plugin-anti-slop";
+import antiSlop from "eslint-plugin-anti-slop";
 
 export default defineConfig([
-	...antiSlop.configs.recommended,
+  ...antiSlop.configs.recommended,
 ]);
 ```
 
-Strict mode turns every rule into an error:
+Or enable rules individually:
 
-```js
+```ts
+import { defineConfig } from "eslint/config";
+import antiSlop from "eslint-plugin-anti-slop";
+import tsParser from "@typescript-eslint/parser";
+
 export default defineConfig([
-	...antiSlop.configs.strict,
+  {
+    files: ["**/*.{ts,tsx,js,jsx}"],
+    plugins: {
+      "anti-slop": antiSlop,
+    },
+    languageOptions: {
+      parser: tsParser,
+    },
+    rules: {
+      "anti-slop/no-chained-type-assertions": "error",
+      "anti-slop/no-conditional-empty-object-spread": "error",
+      "anti-slop/no-known-value-widening": "error",
+      "anti-slop/no-object-parameters": "error",
+      "anti-slop/no-runtime-typeof": "error",
+      "anti-slop/no-shape-in-symbol-names": "error",
+      "anti-slop/no-unknown-parameters": "error",
+      "anti-slop/no-unknown-type-aliases": "error",
+      "anti-slop/no-unsafe-dictionary-type": "error",
+      "anti-slop/no-widen-then-assert": "error",
+    },
+  },
 ]);
 ```
-
-The plugin namespace is `anti-slop`, so individual rules are `anti-slop/<rule-name>`.
 
 ## Rules
 
-| Rule | Recommended | What it catches |
-| --- | --- | --- |
-| `anti-slop/no-unimplemented` | error | `throw new Error("Not implemented")`, `notImplemented()`, and TODOs that still say "implement this" |
-| `anti-slop/no-swallowed-error` | error | Empty catches, `console.*` only, or dummy `return null` / `[]` / `{}` |
-| `anti-slop/no-type-escape` | error | `as any`, `<any>`, `as unknown as T`, and bare `@ts-ignore` / `@ts-expect-error` |
-| `anti-slop/no-placeholder-copy` | warn | `Lorem ipsum`, `John Doe`, `Coming soon`, `Your text here` |
-| `anti-slop/no-narrator-comments` | warn | `First, we validate the input`, `Let's iterate`, `This function will...` |
-| `anti-slop/no-banner-comments` | warn | `// ===== Helpers =====` and similar decorative banners |
-| `anti-slop/no-redundant-boolean` | warn | `return cond ? true : false` and `if (cond) return true; return false;` |
+- `no-chained-type-assertions` — rejects nested type assertions that fabricate evidence.
+- `no-conditional-empty-object-spread` — rejects conditional spreads that use `{}` to omit fields.
+- `no-known-value-widening` — rejects explicit broad target types that discard known value evidence.
+- `no-object-parameters` — rejects the broad `object` type on function inputs.
+- `no-runtime-typeof` — requires boundary parsing instead of ad hoc `typeof` narrowing.
+- `no-shape-in-symbol-names` — rejects `shape` in symbol names.
+- `no-unknown-parameters` — rejects `unknown` inputs except the explicit `cause` convention.
+- `no-unknown-type-aliases` — rejects aliases that merely conceal `unknown`.
+- `no-unsafe-dictionary-type` — rejects dictionary value contracts based on `unknown`, `any`, `object`, `{}`, and semantic equivalents.
+- `no-widen-then-assert` — rejects local flows that widen known values and later assert them back.
 
-JSDoc, license headers, and comments that add non-obvious context are left alone.
+## Violation examples
 
-## Example
+Each snippet below is rejected by the named rule.
+
+### `no-chained-type-assertions`
 
 ```ts
-// First, we validate the input
-export function save(data: unknown) {
-	try {
-		return data as any;
-	} catch (error) {
-		console.error(error);
-		return null;
-	}
+const user = input as object as User;
+```
+
+### `no-conditional-empty-object-spread`
+
+```ts
+const options = {
+  ...(timeout !== undefined ? { timeout } : {}),
+};
+```
+
+### `no-known-value-widening`
+
+```ts
+const handlers: Record<string, Handler> = {
+  start: startHandler,
+};
+```
+
+This discards the known `start` key. Preserve inference or use `satisfies Record<string, Handler>` instead.
+
+### `no-object-parameters`
+
+```ts
+function save(value: object) {}
+```
+
+### `no-runtime-typeof`
+
+```ts
+if (typeof input === "string") {
+  useName(input);
 }
 ```
 
-Recommended config reports:
+### `no-shape-in-symbol-names`
 
-- narrator comment
-- `as any`
-- swallowed error
+```ts
+interface UserShape {
+  id: string;
+}
+```
+
+### `no-unknown-parameters`
+
+```ts
+function handle(input: unknown) {}
+```
+
+### `no-unknown-type-aliases`
+
+```ts
+type ExternalValue = unknown;
+```
+
+### `no-unsafe-dictionary-type`
+
+```ts
+type Metadata = Record<string, unknown>;
+type OtherMetadata = { [key: string]: object };
+```
+
+### `no-widen-then-assert`
+
+```ts
+const loaded: User = loadUser();
+const stored: unknown = loaded;
+const user = stored as User;
+```
 
 ## Development
 
 ```bash
-pnpm install
-pnpm check
+npm install
+npm run check
 ```
-
-`pnpm check` runs Biome, `tsc`, tests, and the library build.

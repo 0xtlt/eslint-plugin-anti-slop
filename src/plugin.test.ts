@@ -1,59 +1,39 @@
-import tsParser from "@typescript-eslint/parser";
-import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
-import plugin from "./plugin";
 
-describe("plugin", () => {
-	it("exposes recommended and strict configs", () => {
-		expect(plugin.meta?.name).toBe("@0xtlt/eslint-plugin-anti-slop");
-		expect(plugin.configs.recommended).toHaveLength(1);
-		expect(plugin.configs.strict).toHaveLength(1);
-		expect(Object.keys(plugin.rules ?? {})).toEqual([
-			"no-unimplemented",
-			"no-swallowed-error",
-			"no-type-escape",
-			"no-placeholder-copy",
-			"no-narrator-comments",
-			"no-banner-comments",
-			"no-redundant-boolean",
-		]);
-	});
+import plugin, { rules } from "./plugin.js";
 
-	it("lints a sample file with the recommended config", async () => {
-		const eslint = new ESLint({
-			overrideConfigFile: true,
-			overrideConfig: [
-				{
-					files: ["**/*.ts", "**/*.tsx"],
-					languageOptions: {
-						parser: tsParser,
-						parserOptions: {
-							ecmaFeatures: { jsx: true },
-						},
-					},
-				},
-				...(plugin.configs.recommended ?? []),
-			],
-		});
+const expectedRuleNames = [
+  "no-chained-type-assertions",
+  "no-conditional-empty-object-spread",
+  "no-known-value-widening",
+  "no-object-parameters",
+  "no-runtime-typeof",
+  "no-shape-in-symbol-names",
+  "no-unknown-parameters",
+  "no-unknown-type-aliases",
+  "no-unsafe-dictionary-type",
+  "no-widen-then-assert",
+] as const;
 
-		const [result] = await eslint.lintText(
-			`
-				// First, we validate the input
-				export function save(data: unknown) {
-					try {
-						return data as any;
-					} catch (error) {
-						console.error(error);
-						return null;
-					}
-				}
-			`,
-			{ filePath: "sample.ts" },
-		);
+describe("eslint-plugin-anti-slop", () => {
+  it("exports every anti-slop rule", () => {
+    expect(Object.keys(rules).sort()).toEqual([...expectedRuleNames].sort());
+    expect(plugin.rules).toBe(rules);
+  });
 
-		const ruleIds = new Set(result.messages.map((message) => message.ruleId));
-		expect(ruleIds.has("anti-slop/no-narrator-comments")).toBe(true);
-		expect(ruleIds.has("anti-slop/no-type-escape")).toBe(true);
-		expect(ruleIds.has("anti-slop/no-swallowed-error")).toBe(true);
-	});
+  it("exposes plugin metadata for ESLint 10", () => {
+    expect(plugin.meta).toMatchObject({
+      name: "eslint-plugin-anti-slop",
+      namespace: "anti-slop",
+    });
+  });
+
+  it("provides a recommended flat config that enables every rule", () => {
+    const recommended = plugin.configs.recommended;
+    expect(Array.isArray(recommended)).toBe(true);
+    const [config] = recommended as [{ rules: Record<string, string> }];
+    expect(config.rules).toEqual(
+      Object.fromEntries(expectedRuleNames.map((name) => [`anti-slop/${name}`, "error"])),
+    );
+  });
 });

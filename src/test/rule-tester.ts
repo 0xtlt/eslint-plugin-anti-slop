@@ -1,13 +1,3 @@
-import tsParser from "@typescript-eslint/parser";
-import { RuleTester } from "eslint";
+import { RuleTester } from "@typescript-eslint/rule-tester";
 
-export const ruleTester = new RuleTester({
-	languageOptions: {
-		parser: tsParser,
-		parserOptions: {
-			ecmaFeatures: {
-				jsx: true,
-			},
-		},
-	},
-});
+export const ruleTester = new RuleTester();
